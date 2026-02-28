@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cryptography Simulator - Interactive Cipher Visualization</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <style>
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes highlight {
+            0%, 100% { background-color: transparent; }
+            50% { background-color: #fbbf24; }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .cipher-step {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .highlight-animation {
+            animation: highlight 1s ease-in-out;
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .letter-transition {
+            transition: all 0.3s ease;
+        }
+        
+        .letter-transition:hover {
+            transform: scale(1.1);
+            background-color: #fbbf24;
+        }
+        
+        .cipher-grid {
+            display: grid;
+            gap: 1px;
+            background-color: #374151;
+            padding: 1px;
+            border-radius: 0.5rem;
+        }
+        
+        .cipher-cell {
+            background-color: #1f2937;
+            color: #f9fafb;
+            padding: 0.5rem;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .encrypted-cell {
+            background-color: #059669;
+            color: white;
+        }
+        
+        .processing-cell {
+            background-color: #f59e0b;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <header class="gradient-bg shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-lock text-3xl"></i>
+                    <h1 class="text-3xl font-bold">Cryptography Simulator</h1>
+                </div>
+                <p class="text-sm opacity-90">Interactive Classical Cipher Visualization</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Cipher Selection -->
+        <section class="mb-8">
+            <div class="glass-effect rounded-lg p-6">
+                <h2 class="text-2xl font-semibold mb-4">Select Cipher Algorithm</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <button onclick="selectCipher('caesar')" class="cipher-btn bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-lg transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-key mb-2"></i>
+                        <div>Caesar Cipher</div>
+                    </button>
+                    <button onclick="selectCipher('vigenere')" class="cipher-btn bg-green-600 hover:bg-green-700 px-4 py-3 rounded-lg transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-font mb-2"></i>
+                        <div>Vigenère Cipher</div>
+                    </button>
+                    <button onclick="selectCipher('railfence')" class="cipher-btn bg-purple-600 hover:bg-purple-700 px-4 py-3 rounded-lg transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-grip-lines mb-2"></i>
+                        <div>Rail Fence Cipher</div>
+                    </button>
+                    <button onclick="selectCipher('playfair')" class="cipher-btn bg-red-600 hover:bg-red-700 px-4 py-3 rounded-lg transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-th mb-2"></i>
+                        <div>Playfair Cipher</div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Input Section -->
+        <section class="mb-8">
+            <div class="glass-effect rounded-lg p-6">
+                <h2 class="text-2xl font-semibold mb-4">Input Configuration</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Plaintext</label>
+                        <textarea id="plaintext" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" rows="3" placeholder="Enter your message here...">HELLO WORLD</textarea>
+                    </div>
+                    
+                    <div id="keySection" class="hidden">
+                        <label class="block text-sm font-medium mb-2">Key</label>
+                        <input type="text" id="key" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter key...">
+                    </div>
+                    
+                    <div id="shiftSection" class="hidden">
+                        <label class="block text-sm font-medium mb-2">Shift Value</label>
+                        <input type="number" id="shift" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="3" min="1" max="25">
+                    </div>
+                    
+                    <div id="railsSection" class="hidden">
+                        <label class="block text-sm font-medium mb-2">Number of Rails</label>
+                        <input type="number" id="rails" class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="3" min="2" max="10">
+                    </div>
+                    
+                    <button onclick="startEncryption()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 px-6 py-3 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105">
+                        <i class="fas fa-play mr-2"></i>Start Encryption
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visualization Section -->
+        <section id="visualizationSection" class="mb-8 hidden">
+            <div class="glass-effect rounded-lg p-6">
+                <h2 class="text-2xl font-semibold mb-4">Encryption Process Visualization</h2>
+                
+                <!-- Controls -->
+                <div class="flex items-center space-x-4 mb-6">
+                    <button onclick="previousStep()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-step-backward"></i> Previous
+                    </button>
+                    <button onclick="togglePlayPause()" id="playPauseBtn" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-play"></i> Play
+                    </button>
+                    <button onclick="nextStep()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-step-forward"></i> Next
+                    </button>
+                    <div class="flex items-center space-x-2">
+                        <label class="text-sm">Speed:</label>
+                        <input type="range" id="speedControl" min="100" max="2000" value="1000" class="w-32">
+                        <span id="speedValue">1.0s</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-700 rounded-full h-2 mb-6">
+                    <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-purple-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                
+                <!-- Step Information -->
+                <div id="stepInfo" class="mb-6 p-4 bg-gray-800 rounded-lg">
+                    <h3 class="text-lg font-semibold mb-2">Step <span id="currentStep">0</span> of <span id="totalSteps">0</span></h3>
+                    <p id="stepDescription" class="text-gray-300">Ready to start encryption...</p>
+                </div>
+                
+                <!-- Visualization Container -->
+                <div id="visualizationContainer" class="space-y-4">
+                    <!-- Dynamic content will be inserted here -->
+                </div>
+                
+                <!-- Results -->
+                <div id="results" class="mt-6 p-4 bg-gray-800 rounded-lg hidden">
+                    <h3 class="text-lg font-semibold mb-2">Final Result</h3>
+                    <div class="space-y-2">
+                        <div>
+                            <span class="text-gray-400">Original:</span> 
+                            <span id="originalText" class="font-mono"></span>
+                        </div>
+                        <div>
+                            <span class="text-gray-400">Encrypted:</span> 
+                            <span id="encryptedText" class="font-mono text-green-400"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Algorithm Information -->
+        <section id="algorithmInfo" class="mb-8 hidden">
+            <div class="glass-effect rounded-lg p-6">
+                <h2 class="text-2xl font-semibold mb-4">Algorithm Information</h2>
+                <div id="algorithmDescription" class="prose prose-invert max-w-none">
+                    <!-- Dynamic content will be inserted here -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-400">Cryptography Simulator - Educational Tool for Classical Ciphers</p>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
